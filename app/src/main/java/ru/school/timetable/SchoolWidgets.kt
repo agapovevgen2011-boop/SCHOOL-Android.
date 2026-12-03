@@ -97,8 +97,9 @@ private object SchoolWidgetData {
         views.setTextViewText(R.id.widget_day_title, days[day])
         val items = lessons(context)[day]
         val body = if (items.isEmpty()) "На этот день уроков пока нет" else items.take(8).mapIndexed { index, l ->
-            "%02d   %s %s\n       %s     %s".format(index + 1, widgetEmoji(l.name), l.name, l.time, l.room)
-        }.joinToString("\n\n")
+            val room = l.room.takeIf { it.isNotBlank() }?.let { " · каб. $it" } ?: ""
+            "%02d  %s %s · %s%s".format(index + 1, widgetEmoji(l.name), l.name, l.time, room)
+        }.joinToString("\n")
         views.setTextViewText(R.id.widget_daily_lessons, body)
         views.setOnClickPendingIntent(R.id.widget_prev, dayIntent(context, id, -1))
         views.setOnClickPendingIntent(R.id.widget_next, dayIntent(context, id, 1))

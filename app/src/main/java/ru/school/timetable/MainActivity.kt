@@ -41,14 +41,15 @@ import org.json.JSONObject
 private data class Lesson(val id: Long, val name: String, val time: String, val room: String)
 private val days = listOf("Понедельник", "Вторник", "Среда", "Четверг", "Пятница", "Суббота", "Воскресенье")
 private val shortDays = listOf("ПН", "ВТ", "СР", "ЧТ", "ПТ", "СБ", "ВС")
-private val bg = Color(0xFF090B14)
-private val panel = Color(0xFF111522)
-private val purple = Color(0xFF9B83FF)
-private val muted = Color(0xFF858BA3)
-private val white = Color(0xFFE9EAF2)
-private val line = Color(0xFF242A3B)
+private val bg = Color(0xFF0B0D10)
+private val panel = Color(0xFF191C21)
+private val purple = Color(0xFFC4CBD3)
+private val muted = Color(0xFF929AA4)
+private val white = Color(0xFFF0F2F4)
+private val line = Color(0xFF343A42)
 
-private fun subjectEmoji(name: String): String = "◈"\n/*\nprivate fun subjectEmojiLegacy(name: String): String {
+private fun subjectEmoji(name: String): String = "◈"
+private fun subjectEmojiLegacy(name: String): String {
     val n = name.lowercase()
     return when {
         "алгебр" in n || "геометр" in n || "вероятност" in n || "статистик" in n -> "➗"
@@ -172,7 +173,7 @@ private fun SchoolApp(context: Context) {
         dialogOpen = false
     }
 
-    MaterialTheme(colorScheme = darkColorScheme(primary = purple, secondary = Color(0xFF72D7B5), background = bg, surface = panel, onBackground = white, onSurface = white)) {
+    MaterialTheme(colorScheme = darkColorScheme(primary = purple, secondary = Color(0xFFAEB7C0), background = bg, surface = panel, onBackground = white, onSurface = white)) {
         Scaffold(
             containerColor = bg,
             floatingActionButton = {
@@ -181,7 +182,7 @@ private fun SchoolApp(context: Context) {
                 }
             }
         ) { padding ->
-            Column(Modifier.fillMaxSize().background(Brush.verticalGradient(listOf(Color(0xFF101426), bg, bg))).padding(padding).padding(horizontal = 22.dp)) {
+            Column(Modifier.fillMaxSize().background(Brush.verticalGradient(listOf(Color(0xFF1A1E24), bg, bg))).padding(padding).padding(horizontal = 22.dp)) {
                 Row(Modifier.fillMaxWidth().padding(top = 12.dp, bottom = 30.dp), verticalAlignment = Alignment.CenterVertically) {
                     Text("◇", color = purple, fontSize = 27.sp, fontWeight = FontWeight.Bold)
                     Spacer(Modifier.width(9.dp))
@@ -255,7 +256,7 @@ private fun SchoolApp(context: Context) {
         if (dialogOpen) {
             AlertDialog(
                 onDismissRequest = { dialogOpen = false },
-                containerColor = Color(0xFF151A2A), titleContentColor = white, textContentColor = muted,
+                containerColor = Color(0xFF20252C), titleContentColor = white, textContentColor = muted,
                 title = { Text(if (editingId == null) "НОВЫЙ УРОК" else "РЕДАКТИРОВАТЬ УРОК", fontSize = 15.sp, letterSpacing = 1.sp) },
                 text = {
                     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {

@@ -13,7 +13,8 @@ import java.text.SimpleDateFormat
 import java.util.Calendar
 import java.util.Locale
 
-private fun widgetEmoji(name: String): String = "◈"\n/*\nprivate fun widgetEmojiLegacy(name: String): String {
+private fun widgetEmoji(name: String): String = "◈"
+private fun widgetEmojiLegacy(name: String): String {
     val n = name.lowercase()
     return when {
         "алгебр" in n || "геометр" in n || "вероятност" in n || "статистик" in n -> "➗"

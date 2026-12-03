@@ -7,7 +7,6 @@ import android.appwidget.AppWidgetProvider
 import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
-import android.os.Build
 import android.widget.RemoteViews
 import org.json.JSONArray
 import java.text.SimpleDateFormat
@@ -36,6 +35,23 @@ private fun widgetEmoji(name: String): String {
 }
 
 private data class WidgetLesson(val name: String, val time: String, val room: String)
+private data class LessonTime(val start: Int, val end: Int)
+
+private fun WidgetLesson.parsedTime(): LessonTime? {
+    val parts = time.split("–", "-").map { it.trim() }
+    if (parts.size < 2) return null
+    fun minutes(value: String): Int? {
+        val p = value.split(":")
+        if (p.size != 2) return null
+        val h = p[0].toIntOrNull() ?: return null
+        val m = p[1].toIntOrNull() ?: return null
+        if (h !in 0..23 || m !in 0..59) return null
+        return h * 60 + m
+    }
+    val start = minutes(parts[0]) ?: return null
+    val end = minutes(parts[1]) ?: return null
+    return if (end > start) LessonTime(start, end) else null
+}
 
 private object SchoolWidgetData {
     private const val PREFS = "school"
@@ -96,30 +112,40 @@ private object SchoolWidgetData {
         val day = weekday()
         val currentMinutes = now.get(Calendar.HOUR_OF_DAY) * 60 + now.get(Calendar.MINUTE)
         val today = if (day in 0..4) all[day] else emptyList()
-        val upcoming = today.mapIndexedNotNull { index, l ->
-            val start = l.time.substringBefore("–").substringBefore("-").trim()
-            val parts = start.split(":")
-            if (parts.size != 2) null else Triple(l, (parts[0].toIntOrNull()?.times(60)?.plus(parts[1].toIntOrNull() ?: 0) ?: return@mapIndexedNotNull null), index)
-        }.firstOrNull { it.second > currentMinutes }
+        val timed = today.mapNotNull { lesson -> lesson.parsedTime()?.let { lesson to it } }
+        val current = timed.firstOrNull { (_, t) -> currentMinutes >= t.start && currentMinutes < t.end }
+        val upcoming = timed.firstOrNull { (_, t) -> t.start > currentMinutes }
 
-        if (upcoming != null) {
-            val (lesson, start, lessonIndex) = upcoming
-            val diff = start - currentMinutes
+        views.setTextViewText(R.id.widget_next_date, SimpleDateFormat("EEEE, d MMMM", Locale("ru")).format(now.time).uppercase())
+        if (current != null) {
+            val (lesson, time) = current
+            val nextText = upcoming?.let { "Далее: ${widgetEmoji(it.first.name)} ${it.first.name} • ${it.first.time.substringBefore("–").trim()}" }
+                ?: "Следующих уроков сегодня нет"
+            views.setTextViewText(R.id.widget_next_status, "СЕЙЧАС ИДЁТ УРОК")
             views.setTextViewText(R.id.widget_next_name, widgetEmoji(lesson.name) + " " + lesson.name)
-            views.setTextViewText(R.id.widget_next_date, SimpleDateFormat("EEEE, d MMMM", Locale("ru")).format(now.time).uppercase())
-            views.setTextViewText(R.id.widget_next_remaining, "ОСТАЛОСЬ УРОКОВ: " + (today.size - lessonIndex))
-            views.setTextViewText(R.id.widget_next_countdown, if (diff <= 0) "Сейчас" else "Через ${diff / 60} ч ${diff % 60} мин")
+            views.setTextViewText(R.id.widget_next_countdown, "До конца: ${time.end - currentMinutes} мин")
+            views.setTextViewText(R.id.widget_next_hint, "ДО КОНЦА УРОКА")
             views.setTextViewText(R.id.widget_next_time, lesson.time)
-            views.setTextViewText(R.id.widget_next_room, "Кабинет ${lesson.room}")
+            views.setTextViewText(R.id.widget_next_remaining, nextText)
+            views.setTextViewText(R.id.widget_next_room, if (lesson.room.isBlank()) "" else "Кабинет ${lesson.room}")
+        } else if (upcoming != null) {
+            val (lesson, time) = upcoming
+            val diff = time.start - currentMinutes
             views.setTextViewText(R.id.widget_next_status, "СЛЕДУЮЩИЙ УРОК")
+            views.setTextViewText(R.id.widget_next_name, widgetEmoji(lesson.name) + " " + lesson.name)
+            views.setTextViewText(R.id.widget_next_countdown, "Через ${diff / 60} ч ${diff % 60} мин")
+            views.setTextViewText(R.id.widget_next_hint, "ДО НАЧАЛА УРОКА")
+            views.setTextViewText(R.id.widget_next_time, lesson.time)
+            views.setTextViewText(R.id.widget_next_remaining, "Осталось уроков: ${timed.count { it.second.start >= time.start }}")
+            views.setTextViewText(R.id.widget_next_room, if (lesson.room.isBlank()) "" else "Кабинет ${lesson.room}")
         } else {
-            views.setTextViewText(R.id.widget_next_name, if (day >= 5) "Выходной" else "На сегодня всё!")
-            views.setTextViewText(R.id.widget_next_date, SimpleDateFormat("EEEE, d MMMM", Locale("ru")).format(now.time).uppercase())
-            views.setTextViewText(R.id.widget_next_remaining, "Все уроки закончились")
-            views.setTextViewText(R.id.widget_next_countdown, "")
-            views.setTextViewText(R.id.widget_next_time, "Уроков больше нет")
-            views.setTextViewText(R.id.widget_next_room, "")
             views.setTextViewText(R.id.widget_next_status, "ДАЛЬШЕ")
+            views.setTextViewText(R.id.widget_next_name, if (day >= 5) "Выходной" else "На сегодня всё!")
+            views.setTextViewText(R.id.widget_next_countdown, "")
+            views.setTextViewText(R.id.widget_next_hint, "")
+            views.setTextViewText(R.id.widget_next_time, "Уроков больше нет")
+            views.setTextViewText(R.id.widget_next_remaining, "Все уроки закончились")
+            views.setTextViewText(R.id.widget_next_room, "")
         }
         views.setOnClickPendingIntent(R.id.widget_next_open, openApp(context))
         manager.updateAppWidget(id, views)

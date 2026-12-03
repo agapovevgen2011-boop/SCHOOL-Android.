@@ -22,10 +22,10 @@ private object SchoolWidgetData {
     private const val DAY_PREFIX = "widget_day_"
 
     fun lessons(context: Context): List<List<WidgetLesson>> {
-        val raw = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).getString(KEY, null) ?: return List(6) { emptyList() }
+        val raw = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).getString(KEY, null) ?: return List(7) { emptyList() }
         return try {
             val root = JSONArray(raw)
-            List(6) { day ->
+            List(7) { day ->
                 val arr = root.optJSONArray(day) ?: JSONArray()
                 (0 until arr.length()).mapNotNull { i ->
                     val o = arr.optJSONObject(i) ?: return@mapNotNull null
@@ -39,7 +39,7 @@ private object SchoolWidgetData {
         context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).getInt(DAY_PREFIX + id, weekday())
 
     fun setDay(context: Context, id: Int, day: Int) {
-        context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit().putInt(DAY_PREFIX + id, day.coerceIn(0, 5)).apply()
+        context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit().putInt(DAY_PREFIX + id, day.coerceIn(0, 6)).apply()
     }
 
     fun weekday(): Int = (Calendar.getInstance().get(Calendar.DAY_OF_WEEK) + 5) % 7
@@ -54,11 +54,11 @@ private object SchoolWidgetData {
 
     fun updateDaily(context: Context, manager: AppWidgetManager, id: Int) {
         val views = RemoteViews(context.packageName, R.layout.widget_daily)
-        val days = listOf("ПОНЕДЕЛЬНИК", "ВТОРНИК", "СРЕДА", "ЧЕТВЕРГ", "ПЯТНИЦА", "СУББОТА")
+        val days = listOf("ПОНЕДЕЛЬНИК", "ВТОРНИК", "СРЕДА", "ЧЕТВЕРГ", "ПЯТНИЦА", "СУББОТА", "ВОСКРЕСЕНЬЕ")
         val day = dayForWidget(context, id)
         views.setTextViewText(R.id.widget_day_title, days[day])
         val items = lessons(context)[day]
-        val body = if (items.isEmpty()) "На этот день уроков пока нет" else items.take(7).mapIndexed { index, l ->
+        val body = if (items.isEmpty()) "На этот день уроков пока нет" else items.take(8).mapIndexed { index, l ->
             "%02d   %s\n       %s     %s".format(index + 1, l.name, l.time, l.room)
         }.joinToString("\n\n")
         views.setTextViewText(R.id.widget_daily_lessons, body)
@@ -74,7 +74,7 @@ private object SchoolWidgetData {
         val now = Calendar.getInstance()
         val day = weekday()
         val currentMinutes = now.get(Calendar.HOUR_OF_DAY) * 60 + now.get(Calendar.MINUTE)
-        val today = if (day in 0..5) all[day] else emptyList()
+        val today = if (day in 0..4) all[day] else emptyList()
         val upcoming = today.mapNotNull { l ->
             val start = l.time.substringBefore("–").substringBefore("-").trim()
             val parts = start.split(":")
@@ -90,7 +90,7 @@ private object SchoolWidgetData {
             views.setTextViewText(R.id.widget_next_room, "Кабинет ${lesson.room}")
             views.setTextViewText(R.id.widget_next_status, "СЛЕДУЮЩИЙ УРОК")
         } else {
-            views.setTextViewText(R.id.widget_next_name, "На сегодня всё!")
+            views.setTextViewText(R.id.widget_next_name, if (day >= 5) "Выходной" else "На сегодня всё!")
             views.setTextViewText(R.id.widget_next_countdown, "")
             views.setTextViewText(R.id.widget_next_time, "Уроков больше нет")
             views.setTextViewText(R.id.widget_next_room, "")
@@ -126,7 +126,7 @@ class DailyScheduleWidget : AppWidgetProvider() {
             val id = intent.getIntExtra(AppWidgetManager.EXTRA_APPWIDGET_ID, AppWidgetManager.INVALID_APPWIDGET_ID)
             if (id != AppWidgetManager.INVALID_APPWIDGET_ID) {
                 val current = SchoolWidgetData.dayForWidget(context, id)
-                SchoolWidgetData.setDay(context, id, (current + intent.getIntExtra("delta", 0) + 6) % 6)
+                SchoolWidgetData.setDay(context, id, (current + intent.getIntExtra("delta", 0) + 7) % 7)
                 SchoolWidgetData.updateDaily(context, AppWidgetManager.getInstance(context), id)
             }
         }

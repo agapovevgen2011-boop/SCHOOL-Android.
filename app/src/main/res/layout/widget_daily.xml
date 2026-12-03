@@ -17,5 +17,5 @@
     </LinearLayout>
     <TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="12dp" android:text="РАСПИСАНИЕ НА ДЕНЬ" android:textColor="#929AA4" android:textSize="11sp" android:textStyle="bold" android:letterSpacing="0.08"/>
     <TextView android:id="@+id/widget_day_title" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="4dp" android:text="ЧЕТВЕРГ" android:textColor="#C4CBD3" android:textSize="12sp" android:textStyle="bold"/>
-    <TextView android:id="@+id/widget_daily_lessons" android:layout_width="match_parent" android:layout_height="0dp" android:layout_weight="1" android:layout_marginTop="10dp" android:text="Добавь уроки в приложении" android:textColor="#F0F2F4" android:textSize="11sp" android:lineSpacingExtra="2dp"/>
+    <TextView android:id="@+id/widget_daily_lessons" android:layout_width="match_parent" android:layout_height="0dp" android:layout_weight="1" android:layout_marginTop="10dp" android:text="Добавь уроки в приложении" android:textColor="#F0F2F4" android:textSize="10sp" android:lineSpacingExtra="0dp" android:singleLine="true" android:ellipsize="end"/>
 </LinearLayout>

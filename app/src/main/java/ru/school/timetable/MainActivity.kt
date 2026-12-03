@@ -46,6 +46,7 @@ class MainActivity : ComponentActivity() {
         window.statusBarColor = android.graphics.Color.rgb(9, 11, 20)
         window.navigationBarColor = android.graphics.Color.rgb(9, 11, 20)
         setContent { SchoolApp(this) }
+        refreshSchoolWidgets(this)
     }
 }
 
@@ -105,6 +106,7 @@ private fun SchoolApp(context: Context) {
             root.put(arr)
         }
         context.getSharedPreferences("school", Context.MODE_PRIVATE).edit().putString("schedule", root.toString()).apply()
+        refreshSchoolWidgets(context)
     }
 
     MaterialTheme(colorScheme = darkColorScheme(primary = purple, secondary = Color(0xFF72D7B5), background = bg, surface = panel, onBackground = white, onSurface = white)) {

@@ -32,7 +32,7 @@ private object SchoolWidgetData {
                     WidgetLesson(o.optString("name"), o.optString("time"), o.optString("room"))
                 }
             }
-        } catch (_: Exception) { List(6) { emptyList() } }
+        } catch (_: Exception) { List(7) { emptyList() } }
     }
 
     fun dayForWidget(context: Context, id: Int): Int =
@@ -59,7 +59,7 @@ private object SchoolWidgetData {
         views.setTextViewText(R.id.widget_day_title, days[day])
         val items = lessons(context)[day]
         val body = if (items.isEmpty()) "На этот день уроков пока нет" else items.take(8).mapIndexed { index, l ->
-            "%02d   %s\n       %s     %s".format(index + 1, l.name, l.time, l.room)
+            "%02d   %s %s\n       %s     %s".format(index + 1, subjectEmoji(l.name), l.name, l.time, l.room)
         }.joinToString("\n\n")
         views.setTextViewText(R.id.widget_daily_lessons, body)
         views.setOnClickPendingIntent(R.id.widget_prev, dayIntent(context, id, -1))
@@ -84,7 +84,7 @@ private object SchoolWidgetData {
         if (upcoming != null) {
             val (lesson, start) = upcoming
             val diff = start - currentMinutes
-            views.setTextViewText(R.id.widget_next_name, lesson.name)
+            views.setTextViewText(R.id.widget_next_name, subjectEmoji(lesson.name) + " " + lesson.name)
             views.setTextViewText(R.id.widget_next_countdown, if (diff <= 0) "Сейчас" else "Через ${diff / 60} ч ${diff % 60} мин")
             views.setTextViewText(R.id.widget_next_time, lesson.time)
             views.setTextViewText(R.id.widget_next_room, "Кабинет ${lesson.room}")

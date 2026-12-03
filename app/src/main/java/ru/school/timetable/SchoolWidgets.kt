@@ -14,6 +14,27 @@ import java.text.SimpleDateFormat
 import java.util.Calendar
 import java.util.Locale
 
+private fun widgetEmoji(name: String): String {
+    val n = name.lowercase()
+    return when {
+        "алгебр" in n || "геометр" in n || "вероятност" in n || "статистик" in n -> "➗"
+        "физик" in n -> "⚛️"
+        "хими" in n -> "🧪"
+        "биолог" in n -> "🧬"
+        "истори" in n -> "🏛️"
+        "географ" in n -> "🌍"
+        "информат" in n -> "💻"
+        "безопасност" in n || "обзр" in n -> "🛡️"
+        "физическ" in n -> "🏃"
+        "литератур" in n -> "📚"
+        "русск" in n || "родной" in n -> "✍️"
+        "английск" in n || "иностран" in n -> "🌐"
+        "обществ" in n -> "⚖️"
+        "труд" in n || "технолог" in n -> "🛠️"
+        else -> "📖"
+    }
+}
+
 private data class WidgetLesson(val name: String, val time: String, val room: String)
 
 private object SchoolWidgetData {
@@ -59,7 +80,7 @@ private object SchoolWidgetData {
         views.setTextViewText(R.id.widget_day_title, days[day])
         val items = lessons(context)[day]
         val body = if (items.isEmpty()) "На этот день уроков пока нет" else items.take(8).mapIndexed { index, l ->
-            "%02d   %s %s\n       %s     %s".format(index + 1, subjectEmoji(l.name), l.name, l.time, l.room)
+            "%02d   %s %s\n       %s     %s".format(index + 1, widgetEmoji(l.name), l.name, l.time, l.room)
         }.joinToString("\n\n")
         views.setTextViewText(R.id.widget_daily_lessons, body)
         views.setOnClickPendingIntent(R.id.widget_prev, dayIntent(context, id, -1))

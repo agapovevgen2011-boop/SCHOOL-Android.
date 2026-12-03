@@ -96,14 +96,14 @@ private object SchoolWidgetData {
         val day = weekday()
         val currentMinutes = now.get(Calendar.HOUR_OF_DAY) * 60 + now.get(Calendar.MINUTE)
         val today = if (day in 0..4) all[day] else emptyList()
-        val upcoming = today.mapNotNull { l ->
+        val upcoming = today.mapIndexedNotNull { index, l ->
             val start = l.time.substringBefore("–").substringBefore("-").trim()
             val parts = start.split(":")
-            if (parts.size != 2) null else l to (parts[0].toIntOrNull()?.times(60)?.plus(parts[1].toIntOrNull() ?: 0) ?: return@mapNotNull null)
+            if (parts.size != 2) null else Triple(l, (parts[0].toIntOrNull()?.times(60)?.plus(parts[1].toIntOrNull() ?: 0) ?: return@mapIndexedNotNull null), index)
         }.firstOrNull { it.second > currentMinutes }
 
         if (upcoming != null) {
-            val (lesson, start) = upcoming
+            val (lesson, start, lessonIndex) = upcoming
             val diff = start - currentMinutes
             views.setTextViewText(R.id.widget_next_name, subjectEmoji(lesson.name) + " " + lesson.name)
             views.setTextViewText(R.id.widget_next_countdown, if (diff <= 0) "Сейчас" else "Через ${diff / 60} ч ${diff % 60} мин")
@@ -112,6 +112,8 @@ private object SchoolWidgetData {
             views.setTextViewText(R.id.widget_next_status, "СЛЕДУЮЩИЙ УРОК")
         } else {
             views.setTextViewText(R.id.widget_next_name, if (day >= 5) "Выходной" else "На сегодня всё!")
+            views.setTextViewText(R.id.widget_next_date, SimpleDateFormat("EEEE, d MMMM", Locale("ru")).format(now.time).uppercase())
+            views.setTextViewText(R.id.widget_next_remaining, "Все уроки закончились")
             views.setTextViewText(R.id.widget_next_countdown, "")
             views.setTextViewText(R.id.widget_next_time, "Уроков больше нет")
             views.setTextViewText(R.id.widget_next_room, "")

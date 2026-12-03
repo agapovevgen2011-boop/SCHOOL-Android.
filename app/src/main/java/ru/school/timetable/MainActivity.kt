@@ -48,7 +48,7 @@ private val muted = Color(0xFF858BA3)
 private val white = Color(0xFFE9EAF2)
 private val line = Color(0xFF242A3B)
 
-private fun subjectEmoji(name: String): String {
+private fun subjectEmoji(name: String): String = "◈"\n/*\nprivate fun subjectEmojiLegacy(name: String): String {
     val n = name.lowercase()
     return when {
         "алгебр" in n || "геометр" in n || "вероятност" in n || "статистик" in n -> "➗"

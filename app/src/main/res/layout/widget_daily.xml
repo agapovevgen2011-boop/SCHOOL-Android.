@@ -10,12 +10,12 @@
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:gravity="center_vertical">
-        <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="◇" android:textColor="#9B83FF" android:textSize="22sp" android:textStyle="bold"/>
-        <TextView android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:layout_marginStart="7dp" android:text="SCHOOL" android:textColor="#E9EAF2" android:textSize="16sp" android:textStyle="bold" android:letterSpacing="0.08"/>
-        <TextView android:id="@+id/widget_prev" android:layout_width="36dp" android:layout_height="36dp" android:gravity="center" android:text="‹" android:textColor="#9B83FF" android:textSize="25sp"/>
-        <TextView android:id="@+id/widget_next" android:layout_width="36dp" android:layout_height="36dp" android:gravity="center" android:text="›" android:textColor="#9B83FF" android:textSize="25sp"/>
+        <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="◈" android:textColor="#C4CBD3" android:textSize="22sp" android:textStyle="bold"/>
+        <TextView android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:layout_marginStart="7dp" android:text="SCHOOL" android:textColor="#F0F2F4" android:textSize="16sp" android:textStyle="bold" android:letterSpacing="0.08"/>
+        <TextView android:id="@+id/widget_prev" android:layout_width="36dp" android:layout_height="36dp" android:gravity="center" android:text="‹" android:textColor="#C4CBD3" android:textSize="25sp"/>
+        <TextView android:id="@+id/widget_next" android:layout_width="36dp" android:layout_height="36dp" android:gravity="center" android:text="›" android:textColor="#C4CBD3" android:textSize="25sp"/>
     </LinearLayout>
-    <TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="12dp" android:text="РАСПИСАНИЕ НА ДЕНЬ" android:textColor="#858BA3" android:textSize="11sp" android:textStyle="bold" android:letterSpacing="0.08"/>
-    <TextView android:id="@+id/widget_day_title" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="4dp" android:text="ЧЕТВЕРГ" android:textColor="#9B83FF" android:textSize="12sp" android:textStyle="bold"/>
-    <TextView android:id="@+id/widget_daily_lessons" android:layout_width="match_parent" android:layout_height="0dp" android:layout_weight="1" android:layout_marginTop="10dp" android:text="Добавь уроки в приложении" android:textColor="#E9EAF2" android:textSize="11sp" android:lineSpacingExtra="2dp"/>
+    <TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="12dp" android:text="РАСПИСАНИЕ НА ДЕНЬ" android:textColor="#929AA4" android:textSize="11sp" android:textStyle="bold" android:letterSpacing="0.08"/>
+    <TextView android:id="@+id/widget_day_title" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="4dp" android:text="ЧЕТВЕРГ" android:textColor="#C4CBD3" android:textSize="12sp" android:textStyle="bold"/>
+    <TextView android:id="@+id/widget_daily_lessons" android:layout_width="match_parent" android:layout_height="0dp" android:layout_weight="1" android:layout_marginTop="10dp" android:text="Добавь уроки в приложении" android:textColor="#F0F2F4" android:textSize="11sp" android:lineSpacingExtra="2dp"/>
 </LinearLayout>

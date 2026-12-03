@@ -31,8 +31,8 @@ import org.json.JSONObject
 
 private data class Lesson(val id: Long, val name: String, val time: String, val room: String)
 
-private val days = listOf("Понедельник", "Вторник", "Среда", "Четверг", "Пятница", "Суббота")
-private val shortDays = listOf("ПН", "ВТ", "СР", "ЧТ", "ПТ", "СБ")
+private val days = listOf("Понедельник", "Вторник", "Среда", "Четверг", "Пятница", "Суббота", "Воскресенье")
+private val shortDays = listOf("ПН", "ВТ", "СР", "ЧТ", "ПТ", "СБ", "ВС")
 private val bg = Color(0xFF090B14)
 private val panel = Color(0xFF111522)
 private val purple = Color(0xFF9B83FF)
@@ -53,16 +53,18 @@ class MainActivity : ComponentActivity() {
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun SchoolApp(context: Context) {
-    var selectedDay by remember { mutableIntStateOf(3) }
+    var selectedDay by remember { mutableIntStateOf(0) }
     val schedules = remember {
         mutableStateListOf<SnapshotStateList<Lesson>>().apply {
-            val raw = context.getSharedPreferences("school", Context.MODE_PRIVATE).getString("schedule", null)
+            val prefs = context.getSharedPreferences("school", Context.MODE_PRIVATE)
+            val version = prefs.getInt("schedule_version", 0)
             var restored = false
-            if (raw != null) {
-                try {
+            if (version >= 2) {
+                val raw = prefs.getString("schedule", null)
+                if (raw != null) try {
                     val root = JSONArray(raw)
-                    if (root.length() == 6) {
-                        for (i in 0 until 6) {
+                    if (root.length() == 7) {
+                        for (i in 0 until 7) {
                             val arr = root.getJSONArray(i)
                             add(mutableStateListOf<Lesson>().apply {
                                 for (j in 0 until arr.length()) {
@@ -76,17 +78,21 @@ private fun SchoolApp(context: Context) {
                 } catch (_: Exception) { clear() }
             }
             if (!restored) {
-                repeat(6) { add(mutableStateListOf()) }
-                val sample = listOf(
-                    Lesson(1L, "Русский язык", "08:00 – 08:40", "301"),
-                    Lesson(2L, "Химия", "08:50 – 09:30", "301"),
-                    Lesson(3L, "История", "09:40 – 10:20", "207"),
-                    Lesson(4L, "Английский язык", "10:30 – 11:10", "Спортзал 2"),
-                    Lesson(5L, "Алгебра", "11:30 – 12:10", "207"),
-                    Lesson(6L, "География", "12:20 – 13:00", "303"),
-                    Lesson(7L, "Россия — мои горизонты", "13:10 – 13:50", "105")
-                )
-                this[3].addAll(sample)
+                val rawDays = JSONArray("[\"9Г|08:00–08:40|414А\\nАлгебра|08:45–09:25|414А\\nОсновы безопасности и защиты Родины|09:45–10:25|305Б\\nХимия|10:45–11:25|409А\\nФизика|11:30–12:10|404Б\\nГеометрия|12:15–12:55|414А\\nФизическая культура|13:10–13:50|109А\\nВероятность и статистика|14:00–14:40|414А\",\"Физика|08:00–08:40|404Б\\nАлгебра|08:45–09:25|414А\\nБиология|09:45–10:25|402Б\\nФизическая культура|10:45–11:25|109А\\nГеометрия|11:30–12:10|414А\\nЛитература|12:15–12:55|109А\\nРодная (русская) литература|13:10–13:50|109А\",\"Обществознание|08:00–08:40|210Б\\nФизика|08:45–09:25|404Б\\nИстория|09:45–10:25|210Б\\nИнформатика|10:45–11:25|305Б\\nХимия|11:30–12:10|409А\\nГеография|12:15–12:55|109А\\nИностранный (английский) язык|13:10–13:50|109А\\nРусский язык|14:00–14:40|109А\",\"9Г|07:00–07:30|414А\\nРодной (русский) язык|08:00–08:40|109А\\nАлгебра|08:45–09:25|414А\\nГеография|09:45–10:25|109А\\nРусский язык|10:45–11:25|109А\\nГосударственный (башкирский) язык Республики Башкортостан|11:30–12:10|302Б\\nРусский язык|12:15–12:55|109А\\nИностранный (английский) язык|13:10–13:50|109А\",\"Литература|08:00–08:40|109А\\nИстория|08:45–09:25|210Б\\nТруд (технология)|10:45–11:25|109А\\nБиология|11:30–12:10|402Б\\nЛитература|12:15–12:55|109А\\nИностранный (английский) язык|13:10–13:50|109А\",\"\",\"\"]")
+                val root = JSONArray()
+                for (i in 0 until 7) {
+                    val list = mutableStateListOf<Lesson>()
+                    val dayText = rawDays.getString(i)
+                    if (dayText.isNotBlank()) dayText.lines().forEachIndexed { index, row ->
+                        val p = row.split("|")
+                        if (p.size == 3) list.add(Lesson((i + 1) * 1000L + index + 1, p[0], p[1], p[2]))
+                    }
+                    add(list)
+                    val arr = JSONArray()
+                    list.forEach { l -> arr.put(JSONObject().put("id", l.id).put("name", l.name).put("time", l.time).put("room", l.room)) }
+                    root.put(arr)
+                }
+                prefs.edit().putString("schedule", root.toString()).putInt("schedule_version", 2).apply()
             }
         }
     }
@@ -158,8 +164,8 @@ private fun SchoolApp(context: Context) {
                         Column(horizontalAlignment = Alignment.CenterHorizontally) {
                             Text("◇", color = purple, fontSize = 34.sp)
                             Spacer(Modifier.height(10.dp))
-                            Text("На этот день уроков пока нет", color = muted, fontSize = 14.sp)
-                            Text("Нажми +, чтобы добавить урок", color = muted.copy(alpha = 0.65f), fontSize = 12.sp)
+                            Text(if (selectedDay >= 5) "Выходной" else "На этот день уроков пока нет", color = muted, fontSize = 14.sp)
+                            if (selectedDay < 5) Text("Нажми +, чтобы добавить урок", color = muted.copy(alpha = 0.65f), fontSize = 12.sp)
                         }
                     }
                 } else {

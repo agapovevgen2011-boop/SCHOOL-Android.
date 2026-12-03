@@ -4,6 +4,13 @@ import android.content.Context
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.animateContentSize
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.slideInVertically
+import androidx.compose.animation.slideOutVertically
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -15,6 +22,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.DeleteOutline
+import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.runtime.snapshots.SnapshotStateList
@@ -30,7 +38,6 @@ import org.json.JSONArray
 import org.json.JSONObject
 
 private data class Lesson(val id: Long, val name: String, val time: String, val room: String)
-
 private val days = listOf("Понедельник", "Вторник", "Среда", "Четверг", "Пятница", "Суббота", "Воскресенье")
 private val shortDays = listOf("ПН", "ВТ", "СР", "ЧТ", "ПТ", "СБ", "ВС")
 private val bg = Color(0xFF090B14)
@@ -39,6 +46,27 @@ private val purple = Color(0xFF9B83FF)
 private val muted = Color(0xFF858BA3)
 private val white = Color(0xFFE9EAF2)
 private val line = Color(0xFF242A3B)
+
+private fun subjectEmoji(name: String): String {
+    val n = name.lowercase()
+    return when {
+        "алгебр" in n || "геометр" in n || "вероятност" in n || "статистик" in n -> "➗"
+        "физик" in n -> "⚛️"
+        "хими" in n -> "🧪"
+        "биолог" in n -> "🧬"
+        "истори" in n -> "🏛️"
+        "географ" in n -> "🌍"
+        "информат" in n -> "💻"
+        "безопасност" in n || "обзр" in n -> "🛡️"
+        "физическ" in n || "спорт" in n -> "🏃"
+        "литератур" in n -> "📚"
+        "русск" in n || "родной" in n -> "✍️"
+        "английск" in n || "иностран" in n -> "🌐"
+        "обществ" in n -> "⚖️"
+        "труд" in n || "технолог" in n -> "🛠️"
+        else -> "📖"
+    }
+}
 
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -97,49 +125,65 @@ private fun SchoolApp(context: Context) {
         }
     }
 
-    var showAdd by remember { mutableStateOf(false) }
+    var dialogOpen by remember { mutableStateOf(false) }
+    var editingId by remember { mutableStateOf<Long?>(null) }
     var name by remember { mutableStateOf("") }
-    var time by remember { mutableStateOf("") }
+    var start by remember { mutableStateOf("") }
+    var end by remember { mutableStateOf("") }
     var room by remember { mutableStateOf("") }
 
+    fun openEditor(lesson: Lesson? = null) {
+        editingId = lesson?.id
+        name = lesson?.name ?: ""
+        val parts = lesson?.time?.split("–", "-") ?: emptyList()
+        start = parts.getOrNull(0)?.trim() ?: ""
+        end = parts.getOrNull(1)?.trim() ?: ""
+        room = lesson?.room ?: ""
+        dialogOpen = true
+    }
     fun saveSchedule() {
         val root = JSONArray()
         schedules.forEach { lessons ->
             val arr = JSONArray()
-            lessons.forEach { l ->
-                arr.put(JSONObject().put("id", l.id).put("name", l.name).put("time", l.time).put("room", l.room))
-            }
+            lessons.forEach { l -> arr.put(JSONObject().put("id", l.id).put("name", l.name).put("time", l.time).put("room", l.room)) }
             root.put(arr)
         }
         context.getSharedPreferences("school", Context.MODE_PRIVATE).edit().putString("schedule", root.toString()).apply()
         refreshSchoolWidgets(context)
+    }
+    fun saveLesson() {
+        if (name.isBlank()) return
+        val time = if (start.isNotBlank() && end.isNotBlank()) "$start–$end" else start.ifBlank { end }
+        val index = schedules[selectedDay].indexOfFirst { it.id == editingId }
+        val lesson = Lesson(editingId ?: System.nanoTime(), name.trim(), time.trim(), room.trim())
+        if (index >= 0) schedules[selectedDay][index] = lesson else schedules[selectedDay].add(lesson)
+        schedules[selectedDay].sortBy { it.time.substringBefore("–").replace(":", "").toIntOrNull() ?: 9999 }
+        saveSchedule()
+        dialogOpen = false
     }
 
     MaterialTheme(colorScheme = darkColorScheme(primary = purple, secondary = Color(0xFF72D7B5), background = bg, surface = panel, onBackground = white, onSurface = white)) {
         Scaffold(
             containerColor = bg,
             floatingActionButton = {
-                FloatingActionButton(onClick = { showAdd = true }, containerColor = purple, contentColor = bg, shape = CircleShape) {
+                FloatingActionButton(onClick = { openEditor() }, containerColor = purple, contentColor = bg, shape = CircleShape) {
                     Icon(Icons.Default.Add, contentDescription = "Добавить урок")
                 }
             }
         ) { padding ->
-            Column(
-                Modifier.fillMaxSize().background(Brush.verticalGradient(listOf(Color(0xFF101426), bg, bg)))
-                    .padding(padding).padding(horizontal = 22.dp)
-            ) {
+            Column(Modifier.fillMaxSize().background(Brush.verticalGradient(listOf(Color(0xFF101426), bg, bg))).padding(padding).padding(horizontal = 22.dp)) {
                 Row(Modifier.fillMaxWidth().padding(top = 12.dp, bottom = 30.dp), verticalAlignment = Alignment.CenterVertically) {
                     Text("◇", color = purple, fontSize = 27.sp, fontWeight = FontWeight.Bold)
                     Spacer(Modifier.width(9.dp))
                     Text("SCHOOL", color = white, fontSize = 18.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.4.sp)
-                    Spacer(Modifier.weight(1f))
-                    Text("86", color = purple, fontWeight = FontWeight.Bold, fontSize = 15.sp)
                 }
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Column(Modifier.weight(1f)) {
                         Text("РАСПИСАНИЕ НА ДЕНЬ", color = muted, fontSize = 12.sp, fontWeight = FontWeight.SemiBold, letterSpacing = 1.2.sp)
                         Spacer(Modifier.height(6.dp))
-                        Text(days[selectedDay].uppercase(), color = purple, fontSize = 13.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.sp)
+                        AnimatedContent(targetState = selectedDay, label = "day-title") { day ->
+                            Text(days[day].uppercase(), color = purple, fontSize = 13.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.sp)
+                        }
                     }
                     Text("${schedules[selectedDay].size} УРОКОВ", color = muted, fontSize = 11.sp, letterSpacing = 0.8.sp)
                 }
@@ -147,78 +191,75 @@ private fun SchoolApp(context: Context) {
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(7.dp)) {
                     shortDays.forEachIndexed { index, day ->
                         val selected = selectedDay == index
-                        Box(
-                            Modifier.weight(1f).clip(RoundedCornerShape(11.dp))
-                                .background(if (selected) purple.copy(alpha = 0.18f) else panel)
-                                .border(1.dp, if (selected) purple.copy(alpha = 0.65f) else line, RoundedCornerShape(11.dp))
-                                .clickable { selectedDay = index }.padding(vertical = 12.dp),
-                            contentAlignment = Alignment.Center
-                        ) {
+                        Box(Modifier.weight(1f).clip(RoundedCornerShape(11.dp))
+                            .background(if (selected) purple.copy(alpha = 0.18f) else panel)
+                            .border(1.dp, if (selected) purple.copy(alpha = 0.65f) else line, RoundedCornerShape(11.dp))
+                            .clickable { selectedDay = index }.padding(vertical = 12.dp), contentAlignment = Alignment.Center) {
                             Text(day, color = if (selected) purple else muted, fontSize = 11.sp, fontWeight = FontWeight.Bold)
                         }
                     }
                 }
                 Spacer(Modifier.height(20.dp))
-                if (schedules[selectedDay].isEmpty()) {
-                    Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                        Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                            Text("◇", color = purple, fontSize = 34.sp)
-                            Spacer(Modifier.height(10.dp))
-                            Text(if (selectedDay >= 5) "Выходной" else "На этот день уроков пока нет", color = muted, fontSize = 14.sp)
-                            if (selectedDay < 5) Text("Нажми +, чтобы добавить урок", color = muted.copy(alpha = 0.65f), fontSize = 12.sp)
+                AnimatedContent(targetState = selectedDay, label = "schedule-day", transitionSpec = {
+                    (fadeIn() + slideInVertically { it / 8 }) togetherWith (fadeOut() + slideOutVertically { -it / 8 })
+                }) { day ->
+                    if (schedules[day].isEmpty()) {
+                        Box(Modifier.fillMaxWidth().height(260.dp), contentAlignment = Alignment.Center) {
+                            Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                                Text("◇", color = purple, fontSize = 34.sp)
+                                Spacer(Modifier.height(10.dp))
+                                Text(if (day >= 5) "Выходной" else "На этот день уроков пока нет", color = muted, fontSize = 14.sp)
+                            }
                         }
-                    }
-                } else {
-                    LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(bottom = 100.dp)) {
-                        items(schedules[selectedDay], key = { it.id }) { lesson ->
-                            Row(Modifier.fillMaxWidth().padding(vertical = 15.dp), verticalAlignment = Alignment.CenterVertically) {
-                                Text((schedules[selectedDay].indexOf(lesson) + 1).toString().padStart(2, '0'), color = purple.copy(alpha = 0.8f), fontSize = 13.sp, modifier = Modifier.width(34.dp))
-                                Column(Modifier.weight(1f)) {
-                                    Text(lesson.name, color = white, fontSize = 15.sp, fontWeight = FontWeight.SemiBold)
-                                    Spacer(Modifier.height(4.dp))
-                                    Text(lesson.time, color = muted, fontSize = 12.sp, letterSpacing = 0.3.sp)
-                                }
-                                Column(horizontalAlignment = Alignment.End) {
-                                    Text(lesson.room.ifBlank { "—" }, color = white.copy(alpha = 0.9f), fontSize = 13.sp)
-                                    IconButton(onClick = {
-                                        schedules[selectedDay].remove(lesson)
-                                        saveSchedule()
-                                    }, modifier = Modifier.size(30.dp)) {
-                                        Icon(Icons.Default.DeleteOutline, contentDescription = "Удалить урок", tint = muted, modifier = Modifier.size(18.dp))
+                    } else {
+                        LazyColumn(Modifier.fillMaxWidth(), contentPadding = PaddingValues(bottom = 100.dp)) {
+                            items(schedules[day], key = { it.id }) { lesson ->
+                                AnimatedVisibility(true, enter = fadeIn() + slideInVertically { it / 5 }, exit = fadeOut()) {
+                                    Row(Modifier.fillMaxWidth().animateContentSize().clickable { selectedDay = day; openEditor(lesson) }.padding(vertical = 13.dp), verticalAlignment = Alignment.CenterVertically) {
+                                        Text(subjectEmoji(lesson.name), fontSize = 21.sp, modifier = Modifier.width(34.dp))
+                                        Column(Modifier.weight(1f)) {
+                                            Text(lesson.name, color = white, fontSize = 14.sp, fontWeight = FontWeight.SemiBold)
+                                            Spacer(Modifier.height(4.dp))
+                                            Text(lesson.time, color = muted, fontSize = 12.sp, letterSpacing = 0.3.sp)
+                                        }
+                                        Column(horizontalAlignment = Alignment.End) {
+                                            Text(lesson.room.ifBlank { "—" }, color = white.copy(alpha = 0.9f), fontSize = 13.sp)
+                                            Row(verticalAlignment = Alignment.CenterVertically) {
+                                                IconButton(onClick = { selectedDay = day; openEditor(lesson) }, modifier = Modifier.size(30.dp)) {
+                                                    Icon(Icons.Default.Edit, contentDescription = "Изменить урок", tint = purple, modifier = Modifier.size(16.dp))
+                                                }
+                                                IconButton(onClick = { schedules[day].remove(lesson); saveSchedule() }, modifier = Modifier.size(30.dp)) {
+                                                    Icon(Icons.Default.DeleteOutline, contentDescription = "Удалить урок", tint = muted, modifier = Modifier.size(17.dp))
+                                                }
+                                            }
+                                        }
                                     }
+                                    HorizontalDivider(color = line, thickness = 1.dp)
                                 }
                             }
-                            HorizontalDivider(color = line, thickness = 1.dp)
                         }
                     }
                 }
             }
         }
-
-        if (showAdd) {
+        if (dialogOpen) {
             AlertDialog(
-                onDismissRequest = { showAdd = false },
-                containerColor = Color(0xFF151A2A),
-                titleContentColor = white,
-                textContentColor = muted,
-                title = { Text("НОВЫЙ УРОК", fontSize = 15.sp, letterSpacing = 1.sp) },
+                onDismissRequest = { dialogOpen = false },
+                containerColor = Color(0xFF151A2A), titleContentColor = white, textContentColor = muted,
+                title = { Text(if (editingId == null) "НОВЫЙ УРОК" else "РЕДАКТИРОВАТЬ УРОК", fontSize = 15.sp, letterSpacing = 1.sp) },
                 text = {
-                    Column(verticalArrangement = Arrangement.spacedBy(9.dp)) {
+                    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                         OutlinedTextField(name, { name = it }, label = { Text("Предмет") }, singleLine = true)
-                        OutlinedTextField(time, { time = it }, label = { Text("Время, например 08:00–08:40") }, singleLine = true)
+                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            OutlinedTextField(start, { start = it }, modifier = Modifier.weight(1f), label = { Text("Начало") }, placeholder = { Text("08:00") }, singleLine = true)
+                            OutlinedTextField(end, { end = it }, modifier = Modifier.weight(1f), label = { Text("Конец") }, placeholder = { Text("08:40") }, singleLine = true)
+                        }
                         OutlinedTextField(room, { room = it }, label = { Text("Кабинет") }, singleLine = true)
+                        Text("Длительность рассчитывается по времени начала и конца.", color = muted, fontSize = 11.sp)
                     }
                 },
-                confirmButton = {
-                    TextButton(onClick = {
-                        if (name.isNotBlank()) {
-                            schedules[selectedDay].add(Lesson(System.nanoTime(), name.trim(), time.trim(), room.trim()))
-                            saveSchedule()
-                            name = ""; time = ""; room = ""; showAdd = false
-                        }
-                    }) { Text("ДОБАВИТЬ", color = purple, fontWeight = FontWeight.Bold) }
-                },
-                dismissButton = { TextButton(onClick = { showAdd = false }) { Text("ОТМЕНА", color = muted) } }
+                confirmButton = { TextButton(onClick = { saveLesson() }) { Text(if (editingId == null) "ДОБАВИТЬ" else "СОХРАНИТЬ", color = purple, fontWeight = FontWeight.Bold) } },
+                dismissButton = { TextButton(onClick = { dialogOpen = false }) { Text("ОТМЕНА", color = muted) } }
             )
         }
     }

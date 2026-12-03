@@ -74,6 +74,9 @@ class MainActivity : ComponentActivity() {
         super.onCreate(savedInstanceState)
         window.statusBarColor = android.graphics.Color.rgb(9, 11, 20)
         window.navigationBarColor = android.graphics.Color.rgb(9, 11, 20)
+        // Request the panel's highest supported refresh rate (120 Hz on compatible phones).
+        val maxRefreshRate = window.windowManager.defaultDisplay.supportedModes.maxOfOrNull { it.refreshRate } ?: 60f
+        window.attributes = window.attributes.apply { preferredRefreshRate = maxRefreshRate }
         setContent { SchoolApp(this) }
         refreshSchoolWidgets(this)
     }
@@ -201,9 +204,8 @@ private fun SchoolApp(context: Context) {
                     }
                 }
                 Spacer(Modifier.height(20.dp))
-                AnimatedContent(targetState = selectedDay, label = "schedule-day", transitionSpec = {
-                    (fadeIn() + slideInVertically { it / 8 }) togetherWith (fadeOut() + slideOutVertically { -it / 8 })
-                }) { day ->
+                key(selectedDay) {
+                val day = selectedDay
                     if (schedules[day].isEmpty()) {
                         Box(Modifier.fillMaxWidth().height(260.dp), contentAlignment = Alignment.Center) {
                             Column(horizontalAlignment = Alignment.CenterHorizontally) {
@@ -215,8 +217,7 @@ private fun SchoolApp(context: Context) {
                     } else {
                         LazyColumn(Modifier.fillMaxWidth(), contentPadding = PaddingValues(bottom = 100.dp)) {
                             items(schedules[day], key = { it.id }) { lesson ->
-                                AnimatedVisibility(true, enter = fadeIn() + slideInVertically { it / 5 }, exit = fadeOut()) {
-                                    Row(Modifier.fillMaxWidth().animateContentSize().clickable { selectedDay = day; openEditor(lesson) }.padding(vertical = 13.dp), verticalAlignment = Alignment.CenterVertically) {
+                                Row(Modifier.fillMaxWidth().clickable { selectedDay = day; openEditor(lesson) }.padding(vertical = 13.dp), verticalAlignment = Alignment.CenterVertically) {
                                         Text(subjectEmoji(lesson.name), fontSize = 21.sp, modifier = Modifier.width(34.dp))
                                         Column(Modifier.weight(1f)) {
                                             Text(lesson.name, color = white, fontSize = 14.sp, fontWeight = FontWeight.SemiBold)
@@ -235,8 +236,7 @@ private fun SchoolApp(context: Context) {
                                             }
                                         }
                                     }
-                                    HorizontalDivider(color = line, thickness = 1.dp)
-                                }
+                                HorizontalDivider(color = line, thickness = 1.dp)
                             }
                         }
                     }

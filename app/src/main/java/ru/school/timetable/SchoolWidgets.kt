@@ -105,7 +105,9 @@ private object SchoolWidgetData {
         if (upcoming != null) {
             val (lesson, start, lessonIndex) = upcoming
             val diff = start - currentMinutes
-            views.setTextViewText(R.id.widget_next_name, subjectEmoji(lesson.name) + " " + lesson.name)
+            views.setTextViewText(R.id.widget_next_name, widgetEmoji(lesson.name) + " " + lesson.name)
+            views.setTextViewText(R.id.widget_next_date, SimpleDateFormat("EEEE, d MMMM", Locale("ru")).format(now.time).uppercase())
+            views.setTextViewText(R.id.widget_next_remaining, "ОСТАЛОСЬ УРОКОВ: " + (today.size - lessonIndex))
             views.setTextViewText(R.id.widget_next_countdown, if (diff <= 0) "Сейчас" else "Через ${diff / 60} ч ${diff % 60} мин")
             views.setTextViewText(R.id.widget_next_time, lesson.time)
             views.setTextViewText(R.id.widget_next_room, "Кабинет ${lesson.room}")
